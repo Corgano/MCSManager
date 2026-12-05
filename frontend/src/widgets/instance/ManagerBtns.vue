@@ -175,11 +175,13 @@ const btns = computed(() => {
       },
       condition: () => {
         const type = instanceInfo.value?.config.type || "";
-        // Narrow it down to Minecraft server types only (Java, Bedrock, MCDR)
+        // Allow Minecraft server types and Terraria/universal types
         const isMC =
           type.startsWith("minecraft/java") ||
           type.startsWith("minecraft/bedrock") ||
-          type === TYPE_MINECRAFT_MCDR;
+          type === TYPE_MINECRAFT_MCDR ||
+          type === "steam/terraria" ||
+          type === "universal";
         if (!isMC) return false;
         const hasPermission = state.settings.canFileManager || isAdmin.value;
         if (!hasPermission) return false;
