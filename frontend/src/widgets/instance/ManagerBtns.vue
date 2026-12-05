@@ -10,7 +10,7 @@ import {
 } from "@/hooks/useInstance";
 import { useServerConfig } from "@/hooks/useServerConfig";
 import { t } from "@/lang/i18n";
-import { modListApi } from "@/services/apis/modManager";
+import { modListApi, modManageCapabilitiesApi } from "@/services/apis/modManager";
 import { useAppStateStore } from "@/stores/useAppStateStore";
 import type { LayoutCard } from "@/types";
 import {
@@ -71,6 +71,7 @@ const { serverConfigFiles, refresh: refreshServerConfig } = useServerConfig();
 
 const folders = ref<string[]>([]);
 const foldersLoaded = ref(false);
+const modsSupported = ref<boolean | undefined>(undefined);
 
 const loadFolders = async () => {
   if (!instanceId || !daemonId) return;
@@ -90,10 +91,28 @@ const loadFolders = async () => {
   }
 };
 
+const loadModsSupported = async () => {
+  if (!instanceId || !daemonId) return;
+  try {
+    const { execute } = modManageCapabilitiesApi();
+    const res = await execute({
+      params: {
+        daemonId: daemonId,
+        uuid: instanceId
+      }
+    });
+    modsSupported.value = res.value?.supported ?? false;
+  } catch (err) {
+    modsSupported.value = false;
+    console.error("Failed to load mod manage capabilities:", err);
+  }
+};
+
 watch(
   () => [instanceId, daemonId],
   () => {
     loadFolders();
+    loadModsSupported();
   },
   { immediate: true }
 );
@@ -166,6 +185,20 @@ const btns = computed(() => {
         if (!hasPermission) return false;
         if (!foldersLoaded.value) return false;
         return folders.value && folders.value.length > 0;
+      }
+    },
+
+    {
+      title: t("TXT_CODE_MANAGE_MODS"),
+      icon: ControlOutlined,
+      click: () => {
+        toPage({ path: "/instances/terminal/manage-mods" });
+      },
+      condition: () => {
+        const hasPermission = state.settings.canFileManager || isAdmin.value;
+        if (!hasPermission) return false;
+        if (modsSupported.value === undefined) return false;
+        return modsSupported.value === true;
       }
     },
 

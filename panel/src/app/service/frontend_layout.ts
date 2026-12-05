@@ -311,6 +311,28 @@ function getDefaultFrontendLayoutConfig(): IPageLayoutConfig[] {
       ]
     },
     {
+      page: "/instances/terminal/manage-mods",
+      items: [
+        {
+          id: getRandomId(),
+          meta: {},
+          type: "InstanceManageMods",
+          title: t("TXT_CODE_MANAGE_MODS"),
+          width: 12,
+          height: LayoutCardHeight.AUTO,
+          disableDelete: true
+        },
+        {
+          id: getRandomId(),
+          meta: {},
+          type: "EmptyCard",
+          title: "",
+          width: 12,
+          height: LayoutCardHeight.MINI
+        }
+      ]
+    },
+    {
       page: "/instances/terminal/serverConfig",
       items: [
         {

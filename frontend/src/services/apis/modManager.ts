@@ -164,3 +164,98 @@ export const getModConfigFilesApi = useDefineApi<
   method: "GET",
   url: "/api/mod/config_files"
 });
+
+// ---------- Manage Mods (per-game handler) ----------
+
+export type ManageModEntry = {
+  name: string;
+  file: string;
+  enabled: boolean;
+  type: "server" | "client" | "both";
+  size: number;
+  mtime: number;
+};
+
+export const modManageCapabilitiesApi = useDefineApi<
+  {
+    params: {
+      daemonId: string;
+      uuid: string;
+    };
+  },
+  { supported: boolean }
+>({
+  method: "GET",
+  url: "/api/mod/manage/capabilities"
+});
+
+export const modManageListApi = useDefineApi<
+  {
+    params: {
+      daemonId: string;
+      uuid: string;
+    };
+  },
+  { mods: ManageModEntry[] }
+>({
+  method: "GET",
+  url: "/api/mod/manage/list"
+});
+
+export const modManageToggleApi = useDefineApi<
+  {
+    data: {
+      daemonId: string;
+      uuid: string;
+      file: string;
+      enabled: boolean;
+    };
+  },
+  boolean
+>({
+  method: "POST",
+  url: "/api/mod/manage/toggle"
+});
+
+export const modManageAddApi = useDefineApi<
+  {
+    data: {
+      daemonId: string;
+      uuid: string;
+      file: string;
+      content: string;
+      type: "server" | "client" | "both";
+    };
+  },
+  boolean
+>({
+  method: "POST",
+  url: "/api/mod/manage/add"
+});
+
+export const modManageDeleteApi = useDefineApi<
+  {
+    data: {
+      daemonId: string;
+      uuid: string;
+      file: string;
+    };
+  },
+  boolean
+>({
+  method: "POST",
+  url: "/api/mod/manage/delete"
+});
+
+export const modManagePackApi = useDefineApi<
+  {
+    data: {
+      daemonId: string;
+      uuid: string;
+    };
+  },
+  { url: string; fileName: string }
+>({
+  method: "POST",
+  url: "/api/mod/manage/pack"
+});

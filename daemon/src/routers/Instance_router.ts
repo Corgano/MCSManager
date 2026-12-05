@@ -32,9 +32,13 @@ import {
 import downloadManager from "../service/download_manager";
 import { IInstanceDetail, IJson } from "../service/interfaces";
 import { modService } from "../service/mod_service";
+import { ModHandlerRegistry } from "../service/mod_handler";
 import { ROLE } from "../service/protocol";
 import FileManager from "../service/system_file";
 import uploadManager from "../service/upload_manager";
+
+// Register game-specific mod handlers (side-effect: registers terreria handler).
+import "../service/terreria_handler";
 
 // Some instances operate router authentication middleware
 routerApp.use((event, ctx, data, next) => {
@@ -688,6 +692,89 @@ routerApp.on("instance/mods/config_files", async (ctx, data) => {
   try {
     const files = await modService.getModConfig(instanceUuid, modId, type, fileName);
     protocol.response(ctx, files);
+  } catch (err: any) {
+    protocol.responseError(ctx, err, { disablePrint: true });
+  }
+});
+
+routerApp.on("instance/mods/manage/capabilities", async (ctx, data) => {
+  const { instanceUuid } = data;
+  try {
+    const instance = InstanceSubsystem.getInstance(instanceUuid);
+    const type = instance?.config?.type ?? "";
+    protocol.response(ctx, { supported: ModHandlerRegistry.has(type) });
+  } catch (err: any) {
+    protocol.responseError(ctx, err, { disablePrint: true });
+  }
+});
+
+routerApp.on("instance/mods/manage/list", async (ctx, data) => {
+  const { instanceUuid } = data;
+  try {
+    const instance = InstanceSubsystem.getInstance(instanceUuid);
+    if (!instance) throw new Error(`Instance ${instanceUuid} not found`);
+    const handler = ModHandlerRegistry.get(instance.config.type);
+    if (!handler) throw new Error(`No mod handler for instance type ${instance.config.type}`);
+    const mods = await handler.listMods(instanceUuid);
+    protocol.response(ctx, { mods });
+  } catch (err: any) {
+    protocol.responseError(ctx, err, { disablePrint: true });
+  }
+});
+
+routerApp.on("instance/mods/manage/toggle", async (ctx, data) => {
+  const { instanceUuid, file, enabled } = data;
+  try {
+    const instance = InstanceSubsystem.getInstance(instanceUuid);
+    if (!instance) throw new Error(`Instance ${instanceUuid} not found`);
+    const handler = ModHandlerRegistry.get(instance.config.type);
+    if (!handler) throw new Error(`No mod handler for instance type ${instance.config.type}`);
+    await handler.setEnabled(instanceUuid, file, !!enabled);
+    protocol.response(ctx, true);
+  } catch (err: any) {
+    protocol.responseError(ctx, err, { disablePrint: true });
+  }
+});
+
+routerApp.on("instance/mods/manage/add", async (ctx, data) => {
+  const { instanceUuid, file, content, type } = data;
+  try {
+    const instance = InstanceSubsystem.getInstance(instanceUuid);
+    if (!instance) throw new Error(`Instance ${instanceUuid} not found`);
+    const handler = ModHandlerRegistry.get(instance.config.type);
+    if (!handler) throw new Error(`No mod handler for instance type ${instance.config.type}`);
+    if (!file || typeof content !== "string") throw new Error("Invalid mod file or content");
+    const modType = type === "server" ? "server" : type === "client" ? "client" : "both";
+    await handler.addMod(instanceUuid, file, content, modType);
+    protocol.response(ctx, true);
+  } catch (err: any) {
+    protocol.responseError(ctx, err, { disablePrint: true });
+  }
+});
+
+routerApp.on("instance/mods/manage/delete", async (ctx, data) => {
+  const { instanceUuid, file } = data;
+  try {
+    const instance = InstanceSubsystem.getInstance(instanceUuid);
+    if (!instance) throw new Error(`Instance ${instanceUuid} not found`);
+    const handler = ModHandlerRegistry.get(instance.config.type);
+    if (!handler) throw new Error(`No mod handler for instance type ${instance.config.type}`);
+    await handler.deleteMod(instanceUuid, file);
+    protocol.response(ctx, true);
+  } catch (err: any) {
+    protocol.responseError(ctx, err, { disablePrint: true });
+  }
+});
+
+routerApp.on("instance/mods/manage/pack", async (ctx, data) => {
+  const { instanceUuid } = data;
+  try {
+    const instance = InstanceSubsystem.getInstance(instanceUuid);
+    if (!instance) throw new Error(`Instance ${instanceUuid} not found`);
+    const handler = ModHandlerRegistry.get(instance.config.type);
+    if (!handler) throw new Error(`No mod handler for instance type ${instance.config.type}`);
+    const pack = await handler.buildPack(instanceUuid);
+    protocol.response(ctx, pack);
   } catch (err: any) {
     protocol.responseError(ctx, err, { disablePrint: true });
   }

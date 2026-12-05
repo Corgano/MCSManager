@@ -11,8 +11,36 @@ import RemoteRequest from "../service/remote_command";
 import RemoteServiceSubsystem from "../service/remote_service";
 import { systemConfig } from "../setting";
 import { checkSafeUrl } from "../utils/url";
+import crypto from "crypto";
 
 const router = new Router({ prefix: "/mod" });
+
+// Short-lived, unguessable mod-pack download links (no login required by design).
+// Keyed by a random token; value holds the zip buffer, file name and expiry.
+interface PackEntry {
+  data: Buffer;
+  fileName: string;
+  expiry: number;
+}
+const modPacks = new Map<string, PackEntry>();
+const PACK_TTL_MS = 10 * 60 * 1000; // 10 minutes
+
+setInterval(() => {
+  const now = Date.now();
+  for (const [token, entry] of modPacks.entries()) {
+    if (now > entry.expiry) modPacks.delete(token);
+  }
+}, 60 * 1000);
+
+function requireInstanceOwnership(ctx: any, daemonId: string, instanceUuid: string): boolean {
+  const userUuid = getUserUuid(ctx);
+  if (!isHaveInstanceByUuid(userUuid, daemonId, instanceUuid)) {
+    ctx.status = 403;
+    ctx.body = $t("TXT_CODE_permission.forbiddenInstance");
+    return true;
+  }
+  return false;
+}
 
 // Permission check middleware
 router.use(async (ctx, next) => {
@@ -345,6 +373,176 @@ router.post(
     } catch (err) {
       ctx.body = err;
     }
+  }
+);
+
+// ---------- Manage Mods (per-game handler) ----------
+
+async function proxyModManage(ctx: any, event: string, data: any): Promise<any> {
+  const { daemonId, uuid } = data;
+  if (!daemonId || !uuid) {
+    ctx.status = 400;
+    ctx.body = new Error("daemonId and uuid are required");
+    return;
+  }
+  if (requireInstanceOwnership(ctx, daemonId, uuid)) return;
+  const remoteService = RemoteServiceSubsystem.getInstance(daemonId);
+  return await new RemoteRequest(remoteService).request(event, data);
+}
+
+router.get(
+  "/manage/capabilities",
+  speedLimit(0.5),
+  permission({ level: ROLE.USER }),
+  validator({
+    query: { daemonId: String, uuid: String }
+  }),
+  async (ctx) => {
+    try {
+      const daemonId = String(ctx.query.daemonId);
+      const uuid = String(ctx.query.uuid);
+      if (requireInstanceOwnership(ctx, daemonId, uuid)) return;
+      const remoteService = RemoteServiceSubsystem.getInstance(daemonId);
+      const result = await new RemoteRequest(remoteService).request(
+        "instance/mods/manage/capabilities",
+        { instanceUuid: uuid }
+      );
+      ctx.body = result;
+    } catch (err) {
+      ctx.body = err;
+    }
+  }
+);
+
+router.get(
+  "/manage/list",
+  speedLimit(0.5),
+  permission({ level: ROLE.USER }),
+  validator({
+    query: { daemonId: String, uuid: String }
+  }),
+  async (ctx) => {
+    try {
+      const result = await proxyModManage(ctx, "instance/mods/manage/list", {
+        instanceUuid: String(ctx.query.uuid)
+      });
+      ctx.body = result;
+    } catch (err) {
+      ctx.body = err;
+    }
+  }
+);
+
+router.post(
+  "/manage/toggle",
+  speedLimit(0.5),
+  permission({ level: ROLE.USER }),
+  validator({
+    body: { daemonId: String, uuid: String, file: String, enabled: Boolean }
+  }),
+  async (ctx) => {
+    try {
+      const result = await proxyModManage(ctx, "instance/mods/manage/toggle", {
+        instanceUuid: ctx.request.body.uuid,
+        file: ctx.request.body.file,
+        enabled: ctx.request.body.enabled
+      });
+      ctx.body = result;
+    } catch (err) {
+      ctx.body = err;
+    }
+  }
+);
+
+router.post(
+  "/manage/add",
+  speedLimit(5),
+  permission({ level: ROLE.USER }),
+  validator({
+    body: { daemonId: String, uuid: String, file: String, content: String, type: String }
+  }),
+  async (ctx) => {
+    try {
+      const result = await proxyModManage(ctx, "instance/mods/manage/add", {
+        instanceUuid: ctx.request.body.uuid,
+        file: ctx.request.body.file,
+        content: ctx.request.body.content,
+        type: ctx.request.body.type
+      });
+      ctx.body = result;
+    } catch (err) {
+      ctx.body = err;
+    }
+  }
+);
+
+router.post(
+  "/manage/delete",
+  speedLimit(1),
+  permission({ level: ROLE.USER }),
+  validator({
+    body: { daemonId: String, uuid: String, file: String }
+  }),
+  async (ctx) => {
+    try {
+      const result = await proxyModManage(ctx, "instance/mods/manage/delete", {
+        instanceUuid: ctx.request.body.uuid,
+        file: ctx.request.body.file
+      });
+      ctx.body = result;
+    } catch (err) {
+      ctx.body = err;
+    }
+  }
+);
+
+router.post(
+  "/manage/pack",
+  speedLimit(5),
+  permission({ level: ROLE.USER }),
+  validator({
+    body: { daemonId: String, uuid: String }
+  }),
+  async (ctx) => {
+    try {
+      const { daemonId, uuid } = ctx.request.body;
+      if (requireInstanceOwnership(ctx, daemonId, uuid)) return;
+      const remoteService = RemoteServiceSubsystem.getInstance(daemonId);
+      const pack = await new RemoteRequest(remoteService).request(
+        "instance/mods/manage/pack",
+        { instanceUuid: uuid }
+      );
+      const token = crypto.randomBytes(16).toString("hex");
+      modPacks.set(token, {
+        data: Buffer.from(pack.data, "base64"),
+        fileName: pack.fileName,
+        expiry: Date.now() + PACK_TTL_MS
+      });
+      ctx.body = { url: `/mod/manage/pack/download/${token}`, fileName: pack.fileName };
+    } catch (err) {
+      ctx.body = err;
+    }
+  }
+);
+
+// Shareable, login-free mod pack download.
+router.get(
+  "/manage/pack/download/:token",
+  speedLimit(1),
+  async (ctx) => {
+    const { token } = ctx.params;
+    const entry = modPacks.get(token);
+    if (!entry || Date.now() > entry.expiry) {
+      modPacks.delete(token);
+      ctx.status = 404;
+      ctx.body = $t("TXT_CODE_router.file.off");
+      return;
+    }
+    // Shareable link: reusable until it expires (no login required by design).
+    ctx.set("Content-Type", "application/zip");
+    ctx.set("Content-Disposition", `attachment; filename="${entry.fileName}"`);
+    ctx.set("Cache-Control", "no-store");
+    ctx.body = entry.data;
   }
 );
 

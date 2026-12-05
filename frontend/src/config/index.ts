@@ -9,6 +9,7 @@ import NewImage from "@/widgets/imageManager/NewImage.vue";
 import InstanceBaseInfo from "@/widgets/instance/BaseInfo.vue";
 import InstanceFileManager from "@/widgets/instance/FileManager.vue";
 import InstanceManagerBtns from "@/widgets/instance/ManagerBtns.vue";
+import InstanceManageMods from "@/widgets/instance/ManageMods.vue";
 import InstanceModManager from "@/widgets/instance/ModManager.vue";
 import Schedule from "@/widgets/instance/Schedule.vue";
 import InstanceServerConfigFile from "@/widgets/instance/ServerConfigFile.vue";
@@ -65,6 +66,7 @@ export const LAYOUT_CARD_TYPES: { [key: string]: any } = {
   UserList,
   Terminal,
   InstanceManagerBtns,
+  InstanceManageMods,
   InstanceBaseInfo,
   InstanceServerConfigOverview,
   InstanceServerConfigFile,
@@ -482,6 +484,34 @@ export function getLayoutCardPool() {
       width: 8,
       description: t("TXT_CODE_1934114b"),
       height: LayoutCardHeight.MEDIUM,
+      category: NEW_CARD_TYPE.INSTANCE,
+      params: [
+        {
+          field: "instanceId",
+          label: t("TXT_CODE_e6a5c12b"),
+          type: "string"
+        },
+        {
+          field: "daemonId",
+          label: t("TXT_CODE_72cfab69"),
+          type: "string"
+        },
+        {
+          field: "instance",
+          label: t("TXT_CODE_cb043d10"),
+          type: "instance"
+        }
+      ]
+    },
+    {
+      id: getRandomId(),
+      permission: ROLE.USER,
+      meta: {},
+      type: "InstanceManageMods",
+      title: t("TXT_CODE_MANAGE_MODS"),
+      width: 12,
+      description: t("TXT_CODE_MANAGE_MODS_DESC"),
+      height: LayoutCardHeight.AUTO,
       category: NEW_CARD_TYPE.INSTANCE,
       params: [
         {
