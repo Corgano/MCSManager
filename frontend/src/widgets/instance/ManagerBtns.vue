@@ -175,13 +175,11 @@ const btns = computed(() => {
       },
       condition: () => {
         const type = instanceInfo.value?.config.type || "";
-        // Allow Minecraft server types and Terraria/universal types
+        // Minecraft server types only (Mod & Plugin Manager is Minecraft-specific)
         const isMC =
           type.startsWith("minecraft/java") ||
           type.startsWith("minecraft/bedrock") ||
-          type === TYPE_MINECRAFT_MCDR ||
-          type === "steam/terraria" ||
-          type === "universal";
+          type === TYPE_MINECRAFT_MCDR;
         if (!isMC) return false;
         const hasPermission = state.settings.canFileManager || isAdmin.value;
         if (!hasPermission) return false;

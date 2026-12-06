@@ -8,7 +8,7 @@ import { t } from "@/lang/i18n";
 import type { LayoutCard } from "@/types";
 import { modManageAddApi, modManageAddUrlApi, modManageCapabilitiesApi, modManageDeleteApi, modManageListApi, modManagePackApi, modManageToggleApi, type ManageModEntry } from "@/services/apis/modManager";
 import { message } from "ant-design-vue";
-import { computed, onMounted, ref, watch } from "vue";
+import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 
 const props = defineProps<{
   card: LayoutCard;
@@ -100,25 +100,50 @@ const generatePackLink = async () => {
   }
 };
 
-const onToggle = async (mod: ManageModEntry) => {
-  if (!instanceId || !daemonId) return;
+const toggleDebounceTimer = ref<any>(null);
+const pendingToggles = new Map<string, boolean>(); // file -> enabled
+
+const flushPendingToggles = async () => {
+  if (pendingToggles.size === 0 || !instanceId || !daemonId) return;
+  const changes = Array.from(pendingToggles.entries());
+  pendingToggles.clear();
   try {
     const { execute } = modManageToggleApi();
-    await execute({
-      data: { daemonId, uuid: instanceId, file: mod.file, enabled: !mod.enabled }
-    });
+    for (const [file, enabled] of changes) {
+      await execute({
+        data: { daemonId, uuid: instanceId, file, enabled }
+      });
+    }
     await loadMods();
     await generatePackLink();
-    message.success(t("TXT_CODE_7f0c746d"));
   } catch (err: any) {
     message.error(err.message);
+    await loadMods();
   }
+};
+
+const scheduleToggle = (file: string, enabled: boolean) => {
+  if (!instanceId || !daemonId) return;
+  pendingToggles.set(file, enabled);
+  if (toggleDebounceTimer.value) clearTimeout(toggleDebounceTimer.value);
+  toggleDebounceTimer.value = setTimeout(() => {
+    toggleDebounceTimer.value = null;
+    flushPendingToggles();
+  }, 2500);
+};
+
+const onToggle = async (mod: ManageModEntry) => {
+  if (!instanceId || !daemonId) return;
+  // Optimistic UI update
+  mod.enabled = !mod.enabled;
+  scheduleToggle(mod.file, mod.enabled);
 };
 
 const onTypeChange = async (mod: ManageModEntry, value: string) => {
   const enabled = value === "server" || value === "both";
   if (enabled === mod.enabled) return;
-  await onToggle({ ...mod, enabled });
+  mod.enabled = enabled;
+  scheduleToggle(mod.file, enabled);
 };
 
 const onDelete = async (mod: ManageModEntry) => {
