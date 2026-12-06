@@ -1754,6 +1754,7 @@
   "TXT_CODE_MOD_DEFERRED_TASK_ADDED": "Added to deferred task queue",
   "TXT_CODE_MOD_LIST": "Mods",
   "TXT_CODE_MOD_MANAGER": "Mod & Plugin Manager",
+  "TXT_CODE_MOD_MANAGER_NOT_SUPPORTED": "Mod & Plugin Manager is only available for Minecraft instances. Use Manage Mods for {game}.",
   "TXT_CODE_MANAGE_MODS": "Manage Mods",
   "TXT_CODE_MANAGE_MODS_DESC": "Manage installed mods per game (enable/disable, server/client/both, add/delete, mod pack link)",
   "TXT_CODE_MANAGE_MODS_ENABLED": "Enabled",
