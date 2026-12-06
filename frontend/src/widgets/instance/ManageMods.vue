@@ -532,7 +532,7 @@ onMounted(() => {
   gap: 6px;
   align-items: center;
   min-width: 0;
-  flex: 1;
+  flex: 0 1 auto;
 }
 .file-chip {
   display: inline-flex;
@@ -568,5 +568,6 @@ onMounted(() => {
   font-size: 14px;
   color: var(--color-gray-7);
   white-space: nowrap;
+  text-align: left;
 }
 </style>
