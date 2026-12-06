@@ -40,14 +40,20 @@ const loading = ref(false);
 const packUrl = ref<string | null>(null);
 const packFileName = ref<string | null>(null);
 const fullPackUrl = computed(() => (packUrl.value ? window.location.origin + packUrl.value : ""));
-const fileInputEl = ref<HTMLInputElement | undefined>(undefined);
 
 // Add mod form state
 const addUrl = ref("");
-const addFile = ref<File | null>(null);
-const addType = ref<"server" | "client" | "both">("both");
+const selectedFiles = ref<File[]>([]);
 const addLoading = ref(false);
 const dragActive = ref(false);
+const fileInputEl = ref<HTMLInputElement | undefined>(undefined);
+
+const MAX_VISIBLE = 3;
+
+const visibleFiles = computed(() => selectedFiles.value.slice(0, MAX_VISIBLE));
+const overflowCount = computed(() => Math.max(0, selectedFiles.value.length - MAX_VISIBLE));
+
+const stripExt = (name: string) => name.replace(/\.[^/.]+$/, '');
 
 const loadSupported = async () => {
   if (!instanceId || !daemonId) return;
@@ -141,36 +147,13 @@ const readFileAsBase64 = (file: File): Promise<string> =>
     reader.onerror = reject;
   });
 
-const onAddFromFile = async () => {
-  if (!instanceId || !daemonId || !addFile.value) return;
-  addLoading.value = true;
-  try {
-    const content = await readFileAsBase64(addFile.value);
-    const { execute } = modManageAddApi();
-    await execute({
-      data: { daemonId, uuid: instanceId, file: addFile.value.name, content, type: addType.value }
-    });
-    addFile.value = null;
-    addType.value = "both";
-    const fileInput = fileInputEl?.value as HTMLInputElement | undefined;
-    if (fileInput) fileInput.value = "";
-    await loadMods();
-    await generatePackLink();
-    message.success(t("TXT_CODE_7f0c746d"));
-  } catch (err: any) {
-    message.error(err.message);
-  } finally {
-    addLoading.value = false;
-  }
-};
-
 const onAddFromUrl = async () => {
   if (!instanceId || !daemonId || !addUrl.value.trim()) return;
   addLoading.value = true;
   try {
-    const { execute } = modManageAddUrlApi();
+      const { execute } = modManageAddUrlApi();
     await execute({
-      data: { daemonId, uuid: instanceId, url: addUrl.value.trim(), type: addType.value }
+      data: { daemonId, uuid: instanceId, url: addUrl.value.trim(), type: "both" as "server" | "client" | "both" }
     });
     addUrl.value = "";
     await loadMods();
@@ -188,8 +171,7 @@ const handleDrop = (e: DragEvent) => {
   dragActive.value = false;
   const files = e.dataTransfer?.files;
   if (files && files.length > 0) {
-    addFile.value = files[0];
-    onAddFromFile();
+    addSelectedFiles(Array.from(files));
   }
 };
 
@@ -200,6 +182,48 @@ const handleDragOver = (e: DragEvent) => {
 
 const handleDragLeave = () => {
   dragActive.value = false;
+};
+
+const handleFileSelect = (e: Event) => {
+  const target = e.target as HTMLInputElement;
+  if (target.files?.[0]) {
+    addSelectedFiles(Array.from(target.files));
+    target.value = "";
+  }
+};
+
+const addSelectedFiles = (files: File[]) => {
+  const validExt = modFileHint.value;
+  const valid = files.filter((f) => f.name.toLowerCase().endsWith(validExt));
+  selectedFiles.value = [...selectedFiles.value, ...valid];
+};
+
+const removeFile = (file: File) => {
+  selectedFiles.value = selectedFiles.value.filter((f) => f !== file);
+};
+
+const onUploadFiles = async () => {
+  if (!instanceId || !daemonId || selectedFiles.value.length === 0) return;
+  addLoading.value = true;
+  try {
+    for (const file of selectedFiles.value) {
+      const content = await readFileAsBase64(file);
+      const { execute } = modManageAddApi();
+      await execute({
+        data: { daemonId, uuid: instanceId, file: file.name, content, type: "both" as "server" | "client" | "both" }
+      });
+    }
+    selectedFiles.value = [];
+    const fileInput = fileInputEl?.value as HTMLInputElement | undefined;
+    if (fileInput) fileInput.value = "";
+    await loadMods();
+    await generatePackLink();
+    message.success(t("TXT_CODE_7f0c746d"));
+  } catch (err: any) {
+    message.error(err.message);
+  } finally {
+    addLoading.value = false;
+  }
 };
 
 const typeOptions = [
@@ -277,11 +301,13 @@ onMounted(() => {
         <!-- Add Mod Section -->
         <div class="add-section">
           <div class="add-header">{{ t("TXT_CODE_MANAGE_MODS_ADD_HEADER") }}</div>
-          <div class="add-row">
+
+          <!-- Row 1: URL input + Add from URL button -->
+          <div class="url-row">
             <a-input
               v-model="addUrl"
               :placeholder="`${t('TXT_CODE_MANAGE_MODS_URL_PLACEHOLDER')} (${modFileHint})`"
-              style="flex: 1"
+              class="url-input"
             />
             <a-button
               type="primary"
@@ -292,48 +318,54 @@ onMounted(() => {
               {{ t("TXT_CODE_MANAGE_MODS_ADD_FROM_URL") }}
             </a-button>
           </div>
-          <div class="add-row">
-            <span class="add-or">{{ t("TXT_CODE_MANAGE_MODS_OR") }}</span>
-          </div>
-          <div
-            class="drop-zone"
-            :class="{ 'drag-active': dragActive }"
-            @drop="handleDrop"
-            @dragover.prevent="handleDragOver"
-            @dragleave="handleDragLeave"
-          >
-            <input
-              ref="fileInputEl"
-              type="file"
-              style="display: none"
-              :accept="`.${modFileHint.slice(1)}`"
-              @change="(e: Event) => {
-                const target = e.target as HTMLInputElement;
-                if (target.files?.[0]) { addFile = target.files[0]; onAddFromFile(); }
-              }"
-            />
-            <div class="drop-zone-content">
-              <upload-outlined class="drop-icon" />
-              <div class="drop-text">{{ t("TXT_CODE_MANAGE_MODS_DROP_TEXT") }}</div>
-              <div class="drop-hint">{{ t("TXT_CODE_MANAGE_MODS_DROP_HINT", { ext: modFileHint }) }}</div>
-              <a-button
-                style="margin-top: 8px"
-                :loading="addLoading"
-                :disabled="addLoading || !supported"
-                @click="() => (fileInputEl as any).click()"
-              >
-                {{ t("TXT_CODE_MANAGE_MODS_SELECT_FILES") }}
-              </a-button>
+
+          <!-- Row 2: Inline drop zone + file pills + Select files + Upload Mods -->
+          <div class="file-row">
+            <div
+              class="drop-inline"
+              :class="{ 'drag-active': dragActive }"
+              @drop="handleDrop"
+              @dragover.prevent="handleDragOver"
+              @dragleave="handleDragLeave"
+              @click.self="() => (fileInputEl as HTMLInputElement).click()"
+            >
+              <input
+                ref="fileInputEl"
+                type="file"
+                multiple
+                style="display: none"
+                :accept="`.${modFileHint.slice(1)}`"
+                @change="handleFileSelect"
+              />
+              <div class="file-chips">
+                <span
+                  v-for="file in visibleFiles"
+                  :key="file.name"
+                  class="file-chip"
+                >
+                  {{ stripExt(file.name) }}
+                  <span class="chip-remove" @click.stop="removeFile(file)">×</span>
+                </span>
+                <span v-if="overflowCount > 0" class="overflow-count">
+                  (+{{ overflowCount }} more)
+                </span>
+              </div>
+              <div class="drop-hint">
+                {{ t("TXT_CODE_MANAGE_MODS_DROP_HINT", { ext: modFileHint }) }}
+              </div>
             </div>
+            <a-button @click="() => (fileInputEl as HTMLInputElement).click()">
+              {{ t("TXT_CODE_MANAGE_MODS_SELECT_FILES") }}
+            </a-button>
+            <a-button
+              type="primary"
+              :loading="addLoading"
+              :disabled="selectedFiles.length === 0 || addLoading"
+              @click="onUploadFiles"
+            >
+              {{ t("TXT_CODE_MANAGE_MODS_UPLOAD_MODS") }}
+            </a-button>
           </div>
-          <a-button
-            type="primary"
-            :loading="addLoading"
-            :disabled="addLoading || (!addFile && !addUrl.trim()) || !supported"
-            @click="addFile ? onAddFromFile() : onAddFromUrl"
-          >
-            {{ t("TXT_CODE_MANAGE_MODS_ADD_MOD") }}
-          </a-button>
         </div>
 
         <a-divider style="margin: 16px 0" />
@@ -430,45 +462,82 @@ onMounted(() => {
   font-size: 14px;
   color: var(--color-gray-10);
 }
-.add-row {
+.url-row {
   display: flex;
   gap: 8px;
   align-items: center;
-  margin-bottom: 12px;
+  margin-bottom: 10px;
 }
-.add-or {
-  width: 30px;
-  text-align: center;
+.url-input {
+  flex: 1;
+  min-width: 0;
+}
+.file-row {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+.drop-inline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px dotted var(--color-gray-5);
+  border-radius: 4px;
+  padding: 6px 10px;
+  min-height: 32px;
+  flex: 1;
+  min-width: 0;
+  cursor: pointer;
+  background: var(--color-gray-1);
+  transition: border-color 0.2s, background-color 0.2s;
+}
+.drop-inline.drag-active {
+  border-color: var(--color-blue-6);
+  background-color: rgba(24, 144, 255, 0.05);
+}
+.file-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  min-width: 0;
+  flex: 1;
+}
+.file-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  background: var(--color-gray-3);
+  border: 1px solid var(--color-gray-6);
+  border-radius: 12px;
+  font-size: 12px;
+  color: var(--color-gray-10);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 140px;
+}
+.chip-remove {
+  color: var(--color-gray-7);
+  cursor: pointer;
+  font-weight: bold;
+  line-height: 1;
+  padding: 0 2px;
+}
+.chip-remove:hover {
+  color: var(--color-red-6);
+}
+.overflow-count {
   font-size: 12px;
   color: var(--color-gray-7);
-}
-.drop-zone {
-  border: 2px dashed var(--color-gray-5);
-  border-radius: 6px;
-  padding: 24px;
-  text-align: center;
-  margin-bottom: 12px;
-  cursor: pointer;
-  transition: border-color 0.2s, background-color 0.2s;
-  background: var(--color-gray-1);
-}
-.drop-zone.drag-active {
-  border-color: var(--color-blue-6);
-  background-color: rgba(24, 144, 255, 0.1);
-}
-.drop-icon {
-  font-size: 32px;
-  color: var(--color-gray-6);
-  margin-bottom: 8px;
-}
-.drop-text {
-  font-size: 14px;
-  font-weight: 500;
-  margin-bottom: 4px;
-  color: var(--color-gray-10);
+  white-space: nowrap;
 }
 .drop-hint {
-  font-size: 12px;
+  font-size: 11px;
   color: var(--color-gray-7);
+  margin-left: 4px;
+  white-space: nowrap;
 }
 </style>
