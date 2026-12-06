@@ -58,8 +58,6 @@ const isMinecraftInstance = computed(() => {
   return type.startsWith("minecraft/") || type === TYPE_MINECRAFT_MCDR;
 });
 
-const instanceType = computed(() => instanceInfo.value?.config?.type ?? "Unknown");
-
 watch(
   () => isInstanceRunning.value,
   (running) => {
@@ -678,14 +676,6 @@ onMounted(async () => {
       style="display: none"
       accept=".jar,.zip"
       @change="onFileChange"
-    />
-  </div>
-  <div v-else class="container">
-    <a-alert
-      :show-icon="true"
-      :message="`${t('TXT_CODE_MOD_MANAGER_NOT_SUPPORTED', { game: instanceType })}`"
-      type="info"
-      style="margin: 16px"
     />
   </div>
 </template>

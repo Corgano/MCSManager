@@ -452,7 +452,6 @@ onMounted(() => {
 .add-section {
   margin-bottom: 16px;
   padding: 16px;
-  background: var(--color-gray-1);
   border: 1px solid var(--color-gray-5);
   border-radius: 6px;
 }
@@ -475,7 +474,7 @@ onMounted(() => {
 .file-row {
   display: flex;
   gap: 8px;
-  align-items: flex-start;
+  align-items: center;
   flex-wrap: wrap;
 }
 .drop-inline {
@@ -484,17 +483,18 @@ onMounted(() => {
   gap: 8px;
   border: 1px dotted var(--color-gray-5);
   border-radius: 4px;
-  padding: 6px 10px;
-  min-height: 32px;
+  padding: 4px 11px;
+  height: 32px;
   flex: 1;
   min-width: 0;
   cursor: pointer;
-  background: var(--color-gray-1);
-  transition: border-color 0.2s, background-color 0.2s;
+  background: transparent;
+  font-size: 14px;
+  color: var(--color-gray-10);
+  transition: border-color 0.2s;
 }
 .drop-inline.drag-active {
   border-color: var(--color-blue-6);
-  background-color: rgba(24, 144, 255, 0.05);
 }
 .file-chips {
   display: flex;
@@ -535,9 +535,8 @@ onMounted(() => {
   white-space: nowrap;
 }
 .drop-hint {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--color-gray-7);
-  margin-left: 4px;
   white-space: nowrap;
 }
 </style>
