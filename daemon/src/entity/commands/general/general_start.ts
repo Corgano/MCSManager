@@ -5,6 +5,7 @@ import { killProcess } from "mcsmanager-common";
 import { $t } from "../../../i18n";
 import logger from "../../../service/log";
 import { getRunAsUserParams } from "../../../tools/system_user";
+import { globalConfiguration } from "../../../entity/config";
 import Instance from "../../instance/instance";
 import { IInstanceProcess } from "../../instance/interface";
 import { commandStringToArray } from "../base/command_parser";
@@ -94,16 +95,17 @@ export default class GeneralStartCommand extends AbsStartCommand {
     }
 
     // create child process
+    // When preserveInstancesOnShutdown is enabled, detach the child process
+    // into its own process group so it survives daemon restarts.
     const subProcess = spawn(commandExeFile, commandParameters, {
       ...runAsConfig,
       cwd: instance.absoluteCwdPath(),
       stdio: "pipe",
       windowsHide: true,
       env: instance.generateEnv(),
-      // Do not detach the child process;
-      // otherwise, an abnormal exit of the parent process may cause the child process to continue running,
-      // leading to an abnormal instance state.
-      detached: false
+      detached:
+        globalConfiguration.config.preserveInstancesOnShutdown ||
+        instance.config.preserveOnDaemonRestart
     });
 
     // child process creation result check

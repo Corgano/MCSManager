@@ -90,6 +90,16 @@ class InstanceSubsystem extends EventEmitter {
           .then((v) => {})
           .catch((v) => {});
         this.addInstance(instance);
+
+        // Reattach to a process preserved across a daemon restart.
+        const pid = instance.readPidFile();
+        if (pid && Instance.isPidAlive(pid)) {
+          instance.instanceStatus = Instance.STATUS_RUNNING;
+          instance.startTimestamp = Date.now();
+          logger.info(
+            `Reattached to preserved process pid=${pid} for ${instance.config.nickname} (${uuid})`
+          );
+        }
       } catch (error: any) {
         logger.error(
           $t("TXT_CODE_system_instance.readInstanceFailed", { uuid: uuid, error: error.message })
@@ -277,12 +287,33 @@ class InstanceSubsystem extends EventEmitter {
     }
   }
 
+  /** Preserve running instances on shutdown: mark them stopped without killing
+   *  their processes, so the daemon can reattach to them on next start. */
+  async preserveInstance(instance: Instance): Promise<void> {
+    if (!this.isGlobalInstance(instance))
+      StorageSubsystem.store("InstanceConfig", instance.instanceUuid, instance.config);
+    if (instance.status() !== Instance.STATUS_STOP) {
+      logger.info(
+        `Preserving ${instance.config.nickname} (${instance.instanceUuid}) on shutdown, keeping process alive...`
+      );
+      instance.instanceStatus = Instance.STATUS_STOP;
+      instance.startTimestamp = 0;
+      instance.process = undefined;
+      instance.emit("exit", 0);
+      StorageSubsystem.store("InstanceConfig", instance.instanceUuid, instance.config);
+    }
+  }
+
   exit(force = false) {
     const promises: Promise<void>[] = [];
     for (const iterator of this.instances) {
       const instance = iterator[1];
       if (instance.status() !== Instance.STATUS_STOP) {
-        promises.push(this.exitInstance(instance, force));
+        if (globalConfiguration.config.preserveInstancesOnShutdown) {
+          promises.push(this.preserveInstance(instance));
+        } else {
+          promises.push(this.exitInstance(instance, force));
+        }
       }
     }
     Promise.all(promises);
@@ -301,7 +332,11 @@ class InstanceSubsystem extends EventEmitter {
                   instance: instance.config.nickname
                 })
               );
-              this.exitInstance(instance, true);
+              if (globalConfiguration.config.preserveInstancesOnShutdown) {
+                this.preserveInstance(instance);
+              } else {
+                this.exitInstance(instance, true);
+              }
             }
           }
         }
@@ -329,7 +364,11 @@ class InstanceSubsystem extends EventEmitter {
           continue;
         } else {
           // Soft close general instances (don't force kill)
-          promises.push(this.exitInstance(instance, false));
+          if (globalConfiguration.config.preserveInstancesOnShutdown) {
+            promises.push(this.preserveInstance(instance));
+          } else {
+            promises.push(this.exitInstance(instance, false));
+          }
         }
       }
     }
@@ -351,7 +390,11 @@ class InstanceSubsystem extends EventEmitter {
                 })
               );
               // If it takes too long, force close target instances
-              this.exitInstance(instance, true);
+              if (globalConfiguration.config.preserveInstancesOnShutdown) {
+                this.preserveInstance(instance);
+              } else {
+                this.exitInstance(instance, true);
+              }
             }
           }
         }

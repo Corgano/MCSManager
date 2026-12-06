@@ -16,6 +16,7 @@ import { randomUUID } from "crypto";
 import { EventEmitter } from "events";
 import { t } from "i18next";
 import iconv from "iconv-lite";
+import fs from "fs-extra";
 import { configureEntityParams } from "mcsmanager-common";
 import path from "path";
 import { CircularBuffer } from "../../common/string_cache";
@@ -382,7 +383,15 @@ export default class Instance extends EventEmitter {
     process.on("exit", (code: number) => this.stopped(code));
     this.process = process;
     this.instanceStatus = Instance.STATUS_RUNNING;
+    this.startTimestamp = Date.now();
     this.emit("open", this);
+
+    // Persist PID so the daemon can reattach after a restart.
+    try {
+      this.writePidFile(process.pid);
+    } catch (err) {
+      logger.warn(`Failed to write pidfile for ${this.instanceUuid}: ${err}`);
+    }
 
     // start all lifecycle tasks
     this.lifeCycleTaskManager.execLifeCycleTask(1);
@@ -409,6 +418,13 @@ export default class Instance extends EventEmitter {
       this.startTimestamp = 0;
       this.emit("exit", code);
       StorageSubsystem.store("InstanceConfig", this.instanceUuid, this.config);
+    }
+
+    // Remove pidfile since the process is no longer tracked.
+    try {
+      this.removePidFile();
+    } catch (err) {
+      logger.warn(`Failed to remove pidfile for ${this.instanceUuid}: ${err}`);
     }
 
     this.lifeCycleTaskManager.execLifeCycleTask(0);
@@ -506,6 +522,49 @@ export default class Instance extends EventEmitter {
     if (path.isAbsolute(this.config.cwd)) return path.normalize(this.config.cwd);
     return path.normalize(path.join(process.cwd(), this.config.cwd));
   }
+
+  // ---- PID persistence for cross-daemon-restart reattachment ----
+
+  private pidFilePath(): string {
+    const dir = path.join(process.cwd(), "data/InstancePids");
+    fs.ensureDirSync(dir);
+    return path.join(dir, `${this.instanceUuid}.pid`);
+  }
+
+  private writePidFile(pid: number | string | undefined): void {
+    if (pid == null) return;
+    fs.writeFileSync(this.pidFilePath(), String(pid), "utf-8");
+  }
+
+  private removePidFile(): void {
+    try {
+      fs.removeSync(this.pidFilePath());
+    } catch {
+      // ignore
+    }
+  }
+
+  public readPidFile(): number | null {
+    try {
+      const content = fs.readFileSync(this.pidFilePath(), "utf-8").trim();
+      const pid = Number(content);
+      return Number.isFinite(pid) ? pid : null;
+    } catch {
+      return null;
+    }
+  }
+
+  /** Check if a POSIX PID is still alive (signal 0 = existence check, no signal sent). */
+  static isPidAlive(pid: number): boolean {
+    try {
+      process.kill(pid, 0);
+      return true;
+    } catch (err: any) {
+      // ESRCH = no such process; EPERM = exists but we can't signal it
+      return err.code !== "ESRCH";
+    }
+  }
+
 
   // execute the preset command action
   async execPreset(action: IPresetCommand, p?: any) {
