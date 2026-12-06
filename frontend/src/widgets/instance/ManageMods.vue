@@ -395,7 +395,7 @@ onMounted(() => {
     </template>
   </CardPanel>
 
-  <div v-if="packUrl && packFileName" class="pack-link-hint" style="margin-top: 10px; font-size: 12px; color: var(--text-color-secondary, rgba(0,0,0,0.45))">
+  <div v-if="packUrl && packFileName" class="pack-link-hint" style="margin-top: 10px; font-size: 12px; color: var(--color-gray-7)">
     {{ t("TXT_CODE_MANAGE_MODS_PACK_LINK_HINT", { name: packFileName }) }}
   </div>
 </template>
@@ -414,19 +414,21 @@ onMounted(() => {
 }
 .pack-link-hint {
   margin-top: 10px;
+  font-size: 12px;
+  color: var(--color-gray-7);
 }
 .add-section {
   margin-bottom: 16px;
   padding: 16px;
-  background: var(--bg-color, #fff);
-  border: 1px solid var(--border-color-split, #d9d9d9);
+  background: var(--color-gray-1);
+  border: 1px solid var(--color-gray-5);
   border-radius: 6px;
 }
 .add-header {
   font-weight: 600;
   margin-bottom: 12px;
   font-size: 14px;
-  color: var(--heading-color, rgba(0, 0, 0, 0.85));
+  color: var(--color-gray-10);
 }
 .add-row {
   display: flex;
@@ -438,34 +440,35 @@ onMounted(() => {
   width: 30px;
   text-align: center;
   font-size: 12px;
-  color: var(--text-color-secondary, rgba(0, 0, 0, 0.45));
+  color: var(--color-gray-7);
 }
 .drop-zone {
-  border: 2px dashed var(--border-color-split, #d9d9d9);
+  border: 2px dashed var(--color-gray-5);
   border-radius: 6px;
   padding: 24px;
   text-align: center;
   margin-bottom: 12px;
   cursor: pointer;
   transition: border-color 0.2s, background-color 0.2s;
+  background: var(--color-gray-1);
 }
 .drop-zone.drag-active {
-  border-color: var(--primary-color, #1890ff);
-  background-color: var(--primary-color-light, rgba(24, 144, 255, 0.1));
+  border-color: var(--color-blue-6);
+  background-color: rgba(24, 144, 255, 0.1);
 }
 .drop-icon {
   font-size: 32px;
-  color: var(--text-color-secondary, rgba(0, 0, 0, 0.25));
+  color: var(--color-gray-6);
   margin-bottom: 8px;
 }
 .drop-text {
   font-size: 14px;
   font-weight: 500;
   margin-bottom: 4px;
-  color: var(--heading-color, rgba(0, 0, 0, 0.85));
+  color: var(--color-gray-10);
 }
 .drop-hint {
   font-size: 12px;
-  color: var(--text-color-secondary, rgba(0, 0, 0, 0.45));
+  color: var(--color-gray-7);
 }
 </style>
