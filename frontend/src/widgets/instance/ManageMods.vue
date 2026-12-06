@@ -362,6 +362,9 @@ onMounted(() => {
                 :accept="`.${modFileHint.slice(1)}`"
                 @change="handleFileSelect"
               />
+              <div class="drop-hint" v-if="selectedFiles.length === 0">
+                {{ t("TXT_CODE_MANAGE_MODS_DROP_HINT", { ext: modFileHint }) }}
+              </div>
               <div class="file-chips">
                 <span
                   v-for="file in visibleFiles"
@@ -374,9 +377,6 @@ onMounted(() => {
                 <span v-if="overflowCount > 0" class="overflow-count">
                   (+{{ overflowCount }} more)
                 </span>
-              </div>
-              <div class="drop-hint">
-                {{ t("TXT_CODE_MANAGE_MODS_DROP_HINT", { ext: modFileHint }) }}
               </div>
             </div>
             <a-button @click="() => (fileInputEl as HTMLInputElement).click()">
