@@ -502,10 +502,26 @@ onMounted(() => {
   flex-wrap: wrap;
 }
 .drop-inline {
+  // Ant Design ant-input-lg base styles (from @ant-design/cssinjs design tokens)
+  display: inline-flex;
+  width: 100%;
+  min-width: 0;
+  padding: 0 15px;
+  font-weight: 400;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--color-gray-10);
+  background-color: var(--color-gray-2);
   border: 2px dashed var(--color-gray-5);
-  cursor: pointer;
-  background: var(--color-gray-2);
-  transition: border-color 0.2s;
+  border-radius: 4px;
+  height: 40px;
+  transition: all 0.3s;
+  outline: none;
+  cursor: text;
+
+  // Flex layout for chips and hint
+  align-items: center;
+  gap: 8px;
 }
 .drop-inline.drag-active {
   border-color: var(--color-blue-6);
