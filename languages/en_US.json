@@ -1773,7 +1773,7 @@
   "TXT_CODE_MANAGE_MODS_ADD_FROM_URL": "Add from URL",
   "TXT_CODE_MANAGE_MODS_OR": "OR",
   "TXT_CODE_MANAGE_MODS_DROP_TEXT": "Drag & drop mod files here",
-  "TXT_CODE_MANAGE_MODS_DROP_HINT": "Supports {ext} files",
+  "TXT_CODE_MANAGE_MODS_DROP_HINT": "Drop or click to select {ext} files",
   "TXT_CODE_MANAGE_MODS_SELECT_FILES": "Select files",
   "TXT_CODE_MANAGE_MODS_UPLOAD_MODS": "Upload Mods",
   "TXT_CODE_MANAGE_MODS_NO_HANDLER": "No mod handler is registered for game '{game}', so Manage Mods is not available.",

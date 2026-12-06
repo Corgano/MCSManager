@@ -504,7 +504,7 @@ onMounted(() => {
 .drop-inline {
   // Ant Design ant-input-lg base styles (from @ant-design/cssinjs design tokens)
   display: inline-flex;
-  width: 100%;
+  flex: 1;
   min-width: 0;
   padding: 0 15px;
   font-weight: 400;
@@ -565,7 +565,7 @@ onMounted(() => {
   white-space: nowrap;
 }
 .drop-hint {
-  font-size: 12px;
+  font-size: 14px;
   color: var(--color-gray-7);
   white-space: nowrap;
 }
