@@ -259,3 +259,18 @@ export const modManagePackApi = useDefineApi<
   method: "POST",
   url: "/api/mod/manage/pack"
 });
+
+export const modManageAddUrlApi = useDefineApi<
+  {
+    data: {
+      daemonId: string;
+      uuid: string;
+      url: string;
+      type: "server" | "client" | "both";
+    };
+  },
+  { success: boolean; added: string[]; count: number }
+>({
+  method: "POST",
+  url: "/api/mod/manage/add-url"
+});

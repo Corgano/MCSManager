@@ -12,6 +12,9 @@ import RemoteServiceSubsystem from "../service/remote_service";
 import { systemConfig } from "../setting";
 import { checkSafeUrl } from "../utils/url";
 import crypto from "crypto";
+import https from "https";
+import http from "http";
+import AdmZip from "adm-zip";
 
 const router = new Router({ prefix: "/mod" });
 
@@ -387,7 +390,7 @@ async function proxyModManage(ctx: any, event: string, data: any): Promise<any> 
   }
   if (requireInstanceOwnership(ctx, daemonId, uuid)) return;
   const remoteService = RemoteServiceSubsystem.getInstance(daemonId);
-  return await new RemoteRequest(remoteService).request(event, data);
+  return await new RemoteRequest(remoteService).request(event, { ...data, instanceUuid: uuid });
 }
 
 router.get(
@@ -424,7 +427,8 @@ router.get(
   async (ctx) => {
     try {
       const result = await proxyModManage(ctx, "instance/mods/manage/list", {
-        instanceUuid: String(ctx.query.uuid)
+        daemonId: String(ctx.query.daemonId),
+        uuid: String(ctx.query.uuid)
       });
       ctx.body = result;
     } catch (err) {
@@ -443,7 +447,8 @@ router.post(
   async (ctx) => {
     try {
       const result = await proxyModManage(ctx, "instance/mods/manage/toggle", {
-        instanceUuid: ctx.request.body.uuid,
+        daemonId: ctx.request.body.daemonId,
+        uuid: ctx.request.body.uuid,
         file: ctx.request.body.file,
         enabled: ctx.request.body.enabled
       });
@@ -464,7 +469,8 @@ router.post(
   async (ctx) => {
     try {
       const result = await proxyModManage(ctx, "instance/mods/manage/add", {
-        instanceUuid: ctx.request.body.uuid,
+        daemonId: ctx.request.body.daemonId,
+        uuid: ctx.request.body.uuid,
         file: ctx.request.body.file,
         content: ctx.request.body.content,
         type: ctx.request.body.type
@@ -486,7 +492,8 @@ router.post(
   async (ctx) => {
     try {
       const result = await proxyModManage(ctx, "instance/mods/manage/delete", {
-        instanceUuid: ctx.request.body.uuid,
+        daemonId: ctx.request.body.daemonId,
+        uuid: ctx.request.body.uuid,
         file: ctx.request.body.file
       });
       ctx.body = result;
@@ -545,5 +552,101 @@ router.get(
     ctx.body = entry.data;
   }
 );
+
+// Add a mod from a URL (supports .tmod direct or .zip with .tmod inside).
+router.post(
+  "/manage/add-url",
+  speedLimit(5),
+  permission({ level: ROLE.USER }),
+  validator({
+    body: { daemonId: String, uuid: String, url: String, type: String }
+  }),
+  async (ctx) => {
+    try {
+      const { daemonId, uuid, url, type } = ctx.request.body;
+      if (requireInstanceOwnership(ctx, daemonId, uuid)) return;
+
+      // Validate URL safety
+      if (!checkSafeUrl(url)) {
+        ctx.status = 400;
+        ctx.body = new Error("Unsafe URL");
+        return;
+      }
+
+      const modType = type === "server" ? "server" : type === "client" ? "client" : "both";
+
+      // Download the file
+      const buffer = await downloadUrl(url);
+      const fileName = url.split("/").pop() || "mod.tmod";
+      const isZip = buffer.length > 4 && buffer[0] === 0x50 && buffer[1] === 0x4b && buffer[2] === 0x03 && buffer[3] === 0x04;
+
+      const remoteService = RemoteServiceSubsystem.getInstance(daemonId);
+      const added: string[] = [];
+
+      if (isZip) {
+        const zip = new AdmZip(buffer);
+        const entries = zip.getEntries();
+        let tmodFound = false;
+        for (const entry of entries) {
+          if (entry.name.endsWith(".tmod")) {
+            const baseName = entry.name.split("/").pop() || entry.name;
+            const content = entry.getData().toString("base64");
+            await new RemoteRequest(remoteService).request(
+              "instance/mods/manage/add",
+              { instanceUuid: uuid, file: baseName, content, type: modType }
+            );
+            added.push(baseName);
+            tmodFound = true;
+          }
+        }
+        if (!tmodFound) {
+          ctx.status = 400;
+          ctx.body = new Error("No .tmod files found in ZIP archive");
+          return;
+        }
+      } else if (fileName.endsWith(".tmod")) {
+        await new RemoteRequest(remoteService).request(
+          "instance/mods/manage/add",
+          { instanceUuid: uuid, file: fileName, content: buffer.toString("base64"), type: modType }
+        );
+        added.push(fileName);
+      } else {
+        ctx.status = 400;
+        ctx.body = new Error("URL must point to a .tmod or .zip file");
+        return;
+      }
+
+      ctx.body = { success: true, added, count: added.length };
+    } catch (err) {
+      ctx.body = err;
+    }
+  }
+);
+
+// Download a URL and return its Buffer.
+async function downloadUrl(urlStr: string): Promise<Buffer> {
+  return new Promise((resolve, reject) => {
+    const urlObj = new URL(urlStr);
+    const client = urlObj.protocol === "https:" ? https : http;
+    const req = client.get(urlObj, (res) => {
+      if (res.statusCode! >= 300 && res.statusCode! < 400 && res.headers.location) {
+        resolve(downloadUrl(res.headers.location));
+        return;
+      }
+      if (res.statusCode! >= 400) {
+        reject(new Error(`HTTP ${res.statusCode}: ${res.statusMessage}`));
+        return;
+      }
+      const chunks: Buffer[] = [];
+      res.on("data", (chunk: Buffer) => chunks.push(chunk));
+      res.on("end", () => resolve(Buffer.concat(chunks)));
+      res.on("error", reject);
+    });
+    req.on("error", reject);
+    req.setTimeout(30000, () => {
+      req.destroy(new Error("Request timed out"));
+    });
+  });
+}
 
 export default router;

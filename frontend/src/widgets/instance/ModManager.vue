@@ -14,6 +14,7 @@ import {
 } from "@ant-design/icons-vue";
 import { computed, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
+import { TYPE_MINECRAFT_MCDR, TYPE_MINECRAFT_JAVA } from "@/hooks/useInstance";
 import FileEditor from "./dialogs/FileEditor.vue";
 import LocalModTable from "./mod-manager/LocalModTable.vue";
 import ModConfigModal from "./mod-manager/ModConfigModal.vue";
@@ -50,6 +51,11 @@ const headerSearchQuery = ref("");
 const isWindows = computed(() => {
   const config = instanceInfo.value?.config;
   return config?.crlf === 2 || /^[a-z]:[\\/]|^\\\\/i.test(config?.cwd ?? "");
+});
+
+const isMinecraftInstance = computed(() => {
+  const type = instanceInfo.value?.config?.type ?? "";
+  return type.startsWith("minecraft/") || type === TYPE_MINECRAFT_MCDR;
 });
 
 watch(
@@ -309,13 +315,14 @@ const handleTabChange = (newKey: string | number) => {
 };
 
 onMounted(async () => {
+  if (!isMinecraftInstance.value) return;
   loadMods(getCurrentFolder());
   loadMcVersions();
 });
 </script>
 
 <template>
-  <div class="container">
+  <div v-if="isMinecraftInstance" class="container">
     <a-row :gutter="[24, 16]">
       <a-col :span="24">
         <BetweenMenus>

@@ -34,10 +34,19 @@ export class TerreriaHandler extends JsonEnabledListHandler {
   private modsFileManager(instanceUuid: string): FileManager {
     const instance = InstanceSubsystem.getInstance(instanceUuid);
     if (!instance) throw new Error(`Instance ${instanceUuid} not found`);
-    const fm = new FileManager(instance.absoluteCwdPath());
-    fm.toAbsolutePath(this.modDir);
+    const cwd = instance.absoluteCwdPath();
+    const modsPath = path.join(cwd, this.modDir);
+    const fm = new FileManager(modsPath);
     fs.ensureDirSync(fm.toAbsolutePath("."));
     return fm;
+  }
+
+  protected modsDir(instanceUuid: string): string {
+    return path.join(InstanceSubsystem.getInstance(instanceUuid)!.absoluteCwdPath(), this.modDir);
+  }
+
+  protected enabledListPath(instanceUuid: string): string {
+    return path.join(InstanceSubsystem.getInstance(instanceUuid)!.absoluteCwdPath(), this.modDir, this.enabledListFile);
   }
 
   private modPath(instanceUuid: string, file: string): string {

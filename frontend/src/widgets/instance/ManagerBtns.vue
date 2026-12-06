@@ -175,7 +175,7 @@ const btns = computed(() => {
       },
       condition: () => {
         const type = instanceInfo.value?.config.type || "";
-        // Narrow it down to Minecraft server types only (Java, Bedrock, MCDR)
+        // Minecraft server types only (Mod & Plugin Manager is Minecraft-specific)
         const isMC =
           type.startsWith("minecraft/java") ||
           type.startsWith("minecraft/bedrock") ||
