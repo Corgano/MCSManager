@@ -1,7 +1,7 @@
 import crypto from "crypto";
 import fs from "fs-extra";
 import path from "path";
-import { ModEntry, ModType, ModHandlerRegistry, validateModFileName } from "./mod_handler";
+import { ModEntry, ModType, ModHandler, ModHandlerRegistry, validateModFileName } from "./mod_handler";
 import logger from "./log";
 import InstanceSubsystem from "./system_instance";
 import FileManager from "./system_file";
@@ -362,7 +362,7 @@ export class PalworldHandler implements ModHandler {
       archive.on("error", reject);
       archive.pipe(output);
       for (const m of packMods) {
-        const stat = await fs.stat(m.file);
+        const stat = fs.statSync(m.file);
         if (stat.isDirectory()) {
           archive.directory(m.file, path.basename(m.file));
         } else {
