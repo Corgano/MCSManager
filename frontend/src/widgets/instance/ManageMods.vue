@@ -322,7 +322,7 @@ onMounted(() => {
           <!-- Row 2: Inline drop zone + file pills + Select files + Upload Mods -->
           <div class="file-row">
             <div
-              class="drop-inline"
+              class="ant-input ant-input-lg drop-inline"
               :class="{ 'drag-active': dragActive }"
               @drop="handleDrop"
               @dragover.prevent="handleDragOver"
@@ -452,7 +452,6 @@ onMounted(() => {
 .add-section {
   margin-bottom: 16px;
   padding: 16px;
-  border: 1px solid var(--color-gray-5);
   border-radius: 6px;
 }
 .add-header {
@@ -478,19 +477,9 @@ onMounted(() => {
   flex-wrap: wrap;
 }
 .drop-inline {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  border: 1px dotted var(--color-gray-5);
-  border-radius: 4px;
-  padding: 4px 11px;
-  height: 32px;
-  flex: 1;
-  min-width: 0;
+  border: 2px dashed var(--color-gray-5);
   cursor: pointer;
-  background: transparent;
-  font-size: 14px;
-  color: var(--color-gray-10);
+  background: var(--color-gray-2);
   transition: border-color 0.2s;
 }
 .drop-inline.drag-active {
