@@ -46,6 +46,9 @@ class Config {
   public enableSoftShutdown = true;
   public softShutdownSkipDocker = true;
   public softShutdownWaitSeconds = 30;
+  /** When true, the daemon will NOT kill running instances on shutdown.
+   * Instances keep running and the daemon can reattach to them on next start. */
+  public preserveInstancesOnShutdown = false;
 
   public whiteListPanelIp = false;
   public whiteListPanelIps = ["127.0.0.1", "::1"];

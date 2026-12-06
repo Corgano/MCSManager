@@ -106,4 +106,8 @@ export default class InstanceConfig implements IGlobalInstanceConfig {
     openFrpTunnelId: "",
     openFrpToken: ""
   };
+
+  /** When true, this instance's process is detached into its own process group
+   *  so it survives daemon restarts. Overrides the global setting per-instance. */
+  public preserveOnDaemonRestart = false;
 }
