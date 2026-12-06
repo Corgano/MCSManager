@@ -103,8 +103,14 @@ Bare-metal (non-Docker) instances are spawned with `detached: false` by default 
 
 ## 8. Verification
 
-Verified end-to-end:
+Verified end-to-end on `/mnt/servers/terraria`:
 
-1. Started a Terraria instance (`bash /mnt/servers/terraria/start-server.sh`) via the daemon API — process ran on port 7777.
-2. Stopped the daemon (`SIGTERM`) with preserve mode on — Terraria kept running; port 7777 stayed open.
-3. Restarted the daemon — log line `Reattached to preserved process pid=734088 for Terraria Server`; instance detail returned `status: 3` (RUNNING).
+1. Configured daemon config: `preserveInstancesOnShutdown: true` in `daemon/data/Config/global.json`
+2. Configured instance config: `preserveOnDaemonRestart: true` in `daemon/data/InstanceConfig/terraria.json`
+3. Configured systemd: `KillMode=none` in `/etc/systemd/system/mcsm-daemon.service`
+4. Started a Terraria instance via the daemon API — process ran as PID 186182.
+5. Restarted the daemon (`systemctl restart mcsm-daemon.service`) with preserve mode on — Terraria kept running; daemon log showed:
+   ```
+   Reattached to preserved process pid=186182 for Terraria Server (terraria)
+   ```
+6. Instance detail returned `status: 3` (RUNNING) with the same PID and uptime info as before the restart.
