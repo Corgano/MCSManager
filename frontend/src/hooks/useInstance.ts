@@ -31,6 +31,7 @@ export const TYPE_MINECRAFT_NUKKIT = "minecraft/bedrock/nukkit";
 export const TYPE_HYTALE = "hytale";
 export const TYPE_STEAM_SERVER_UNIVERSAL = "steam/universal";
 export const TYPE_TERRARIA = "steam/terraria";
+export const TYPE_PALWORLD = "steam/palworld";
 
 export const INSTANCE_TYPE_TRANSLATION: MapData<string> = {
   [TYPE_UNIVERSAL]: t("TXT_CODE_a92a4aa1"),
@@ -57,7 +58,8 @@ export const INSTANCE_TYPE_TRANSLATION: MapData<string> = {
   [TYPE_MINECRAFT_MCDR]: t("TXT_CODE_fa6f95a1"),
   [TYPE_HYTALE]: t("TXT_CODE_2025658e"),
   [TYPE_WEB_SHELL]: t("TXT_CODE_31c5a4d0"),
-  [TYPE_TERRARIA]: t("TXT_CODE_f25df30a")
+  [TYPE_TERRARIA]: t("TXT_CODE_f25df30a"),
+  [TYPE_PALWORLD]: t("TXT_CODE_palworld")
 };
 
 interface Params {
@@ -432,6 +434,22 @@ export const INSTANCE_CONFIGS: InstanceConfigs[] = [
     type: "json",
     info: t("TXT_CODE_HYTALE_CONFIG_INFO"),
     category: [TYPE_HYTALE]
+  },
+  {
+    fileName: "[Palworld] PalWorldSettings.ini",
+    path: "Pal/Saved/Config/LinuxServer/PalWorldSettings.ini",
+    redirect: "palworld/PalWorldSettings.ini",
+    type: "ini",
+    info: t("TXT_CODE_PALWORLD_CONFIG_INFO"),
+    category: [TYPE_PALWORLD]
+  },
+  {
+    fileName: "[Palworld] PalGameSetting.ini",
+    path: "Pal/Saved/Config/LinuxServer/PalGameSetting.ini",
+    redirect: "palworld/PalGameSetting.ini",
+    type: "ini",
+    info: t("TXT_CODE_PALWORLD_GAMESETTING_INFO"),
+    category: [TYPE_PALWORLD]
   }
 ];
 

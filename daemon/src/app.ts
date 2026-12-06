@@ -18,6 +18,7 @@ import { printStartupBanner } from "./service/startup_banner";
 import InstanceSubsystem from "./service/system_instance";
 import "./service/system_visual_data";
 import "./service/terreria_handler";
+import "./service/palworld_handler";
 import uploadManager from "./service/upload_manager";
 import { getVersion, initVersionManager } from "./service/version";
 import versionAdapter from "./service/version_adapter";
