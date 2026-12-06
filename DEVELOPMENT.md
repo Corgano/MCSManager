@@ -71,6 +71,16 @@ wget https://github.com/MCSManager/Zip-Tools/releases/download/latest/7z_linux_x
 npm run dev
 ```
 
+#### 5. Preserving Game Instances Across Daemon Restarts (Optional)
+
+By default, restarting the MCSManager daemon kills all running game server instances. To keep instances (e.g. Terraria, Minecraft) alive across daemon restarts/deploys, see `docs/preserve-instances-on-daemon-restart.md` for the full setup. In brief:
+
+1. Set `preserveInstancesOnShutdown: true` in `daemon/data/Config/global.json`.
+2. Set `preserveOnDaemonRestart: true` per-instance in `daemon/data/InstanceConfig/<uuid>.json` (or rely on the global flag).
+3. On bare-metal Linux, add `KillMode=none` to `/etc/systemd/system/mcsm-daemon.service` so systemd does not reap child processes when the daemon stops, then `systemctl daemon-reload`.
+4. Rebuild and restart the daemon.
+
+
 <br />
 
 ### Unsafe Integration-Test Mode (automated tests only)

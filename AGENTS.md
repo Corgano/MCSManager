@@ -33,8 +33,8 @@ Therefore, when you modify a feature or implement a requirement, **you must thin
 ## 2. Project Layout
 
 - **`panel/`** — Web backend (Koa): users, nodes, auth, API. Entry `panel/src/app.ts`, webpack → `production/app.js`.
-- **`daemon/`** — Node worker: instance processes, containers, files, terminal. Entry `daemon/src/app.ts`.
-- **`frontend/`** — Vue 3 + Vite UI. Talks to panel; some features talk directly to daemon to reduce load.
+- **`daemon/`** — Node worker: instance processes, containers, files, terminal. Entry `daemon/src/app.ts`. Instance lifecycle is in `daemon/src/service/system_instance.ts`; per-instance startup commands in `daemon/src/entity/commands/`. The daemon supports a `preserveInstancesOnShutdown` mode (`daemon/data/Config/global.json`) that keeps game servers running across daemon restarts, plus per-instance `preserveOnDaemonRestart` and PID-based reattachment (see `docs/preserve-instances-on-daemon-restart.md`).
+- **`frontend/`** — Vue 3 + Vite UI. Talks to panel; some features talk directly to daemon to reduce load. Includes a `ManageMods` widget (`frontend/src/widgets/instance/ManageMods.vue`) for per-game mod management (enable/disable, server/client/both, add/delete, mod pack download link).
 - **`common/`** — Shared library published as `mcsmanager-common`. panel/daemon alias it to **source** (`common/src/index.ts`) via tsconfig `paths` + webpack `resolve.alias`, so edits are compiled directly into both apps — no publish step needed, but each app must be rebuilt to pick up changes.
 - **`languages/`** — Root-level i18n JSON shared by all three subprojects (`@languages` alias). Filenames use capital region (`en_US.json`); runtime locale codes are lowercase (`en_us`) — don't mix them up.
 

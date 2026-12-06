@@ -58,7 +58,9 @@ MCSManager takes the needs of **commercial applications** into account., such as
 4. Full **Docker Hub** image support, with built-in multi-user access and support for commercial instance hosting services.
 5. Distributed architecture, managing multiple machines from a single web panel.
 6. Lightweight technology stack. The entire project can be developed and maintained with TypeScript alone.
-7. ...and much more.
+7. Per-game **Manage Mods** tool in the instance terminal manage pane — enable/disable mods, classify as server/client/both, add/delete mods, and generate shareable mod pack download links (requires a per-game handler; Terraria `.tmod` handler included).
+8. **Preserve instances across daemon restarts** — opt-in mode keeps game server processes alive when the daemon is restarted/deployed, with PID-based reattachment on startup. See `docs/preserve-instances-on-daemon-restart.md`.
+9. ...and much more.
 
 <br />
 
